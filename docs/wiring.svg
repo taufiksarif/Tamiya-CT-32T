@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 930" width="1280" height="930" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <style>
+    .board{fill:#f8f9fa;stroke:#3c4043;stroke-width:2}
+    .title{font-size:15px;font-weight:700;fill:#202124}
+    .sub{font-size:11px;fill:#5f6368}
+    .pin{font-size:12px;fill:#202124;font-weight:600}
+    .pinS{font-size:10px;fill:#5f6368}
+    .note{font-size:12px;fill:#3c4043}
+    .warn{font-size:12px;font-weight:700;fill:#d93025}
+    .w{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .v5{stroke:#d93025}.bat{stroke:#e37400}.gnd{stroke:#202124}
+    .a{stroke:#1a73e8}.b{stroke:#188038}.ctl{stroke:#9334e6}
+    .dot{stroke:none}
+    .stub{fill:#3c4043}
+    .tag{font-size:12px;font-weight:700;fill:#fff}
+  </style>
+
+  <defs>
+    <!-- ground symbol, origin = top of symbol -->
+    <g id="g">
+      <line x1="-12" y1="0" x2="12" y2="0" stroke="#202124" stroke-width="3"/>
+      <line x1="-7" y1="6" x2="7" y2="6" stroke="#202124" stroke-width="3"/>
+      <line x1="-3" y1="12" x2="3" y2="12" stroke="#202124" stroke-width="3"/>
+    </g>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="930" fill="#ffffff"/>
+  <text x="640" y="34" text-anchor="middle" style="font-size:22px;font-weight:700;fill:#202124">RC Tamiya CT 32 T: wiring diagram</text>
+  <text x="640" y="54" text-anchor="middle" class="sub">ESP32 DevKit · TB6612FNG · MT3608 (5.0 V) · TP4056 · LiPo 606090 3.7 V 4000 mAh · 4 × BO motor</text>
+
+  <!-- ====================== POWER ROW ====================== -->
+  <!-- Battery -->
+  <rect class="board" rx="10" x="30" y="85" width="180" height="130" style="fill:#fff8e1"/>
+  <text x="120" y="120" text-anchor="middle" class="title">LiPo 606090</text>
+  <text x="120" y="140" text-anchor="middle" class="sub">1 cell · 3.7 V · 4000 mAh</text>
+  <text x="120" y="156" text-anchor="middle" class="sub">(3.0 V empty – 4.2 V full)</text>
+  <text x="200" y="124" text-anchor="end" class="pin" style="fill:#d93025">+ red</text>
+  <text x="200" y="184" text-anchor="end" class="pin">− black</text>
+  <rect class="stub" x="206" y="126" width="8" height="8"/><rect class="stub" x="206" y="186" width="8" height="8"/>
+
+  <!-- TP4056 -->
+  <rect class="board" rx="10" x="290" y="80" width="180" height="150" style="fill:#e8f0fe"/>
+  <text x="380" y="106" text-anchor="middle" class="title">TP4056</text>
+  <text x="380" y="122" text-anchor="middle" class="sub">charger + protection</text>
+  <text x="298" y="134" class="pin">B+</text><text x="298" y="194" class="pin">B−</text>
+  <text x="462" y="134" text-anchor="end" class="pin">OUT+</text><text x="462" y="194" text-anchor="end" class="pin">OUT−</text>
+  <text x="380" y="222" text-anchor="middle" class="sub">USB-C = charging input</text>
+  <rect class="stub" x="286" y="126" width="8" height="8"/><rect class="stub" x="286" y="186" width="8" height="8"/>
+  <rect class="stub" x="466" y="126" width="8" height="8"/><rect class="stub" x="466" y="186" width="8" height="8"/>
+
+  <!-- battery -> TP4056 -->
+  <path class="w bat" d="M214 130 H286"/>
+  <path class="w gnd" d="M214 190 H286" style="stroke:#5f6368;stroke-dasharray:6 4"/>
+  <text x="250" y="210" text-anchor="middle" class="pinS">bat −</text>
+
+  <!-- OUT+ -> switch -> MT3608 VIN+ -->
+  <path class="w bat" d="M474 130 H530"/>
+  <circle cx="500" cy="130" r="5" fill="#e37400"/>
+  <path class="w bat" d="M500 130 V96"/>
+  <rect x="470" y="72" width="60" height="24" rx="12" fill="#e37400"/>
+  <text x="500" y="89" text-anchor="middle" class="tag">BAT+</text>
+  <!-- switch symbol -->
+  <circle cx="534" cy="130" r="4" fill="#fff" stroke="#3c4043" stroke-width="2"/>
+  <line x1="537" y1="128" x2="572" y2="112" stroke="#3c4043" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="576" cy="130" r="4" fill="#fff" stroke="#3c4043" stroke-width="2"/>
+  <text x="555" y="155" text-anchor="middle" class="pinS">power switch</text>
+  <path class="w bat" d="M580 130 H636"/>
+
+  <!-- OUT- -> VIN- (system GND) -->
+  <path class="w gnd" d="M474 190 H636"/>
+  <circle cx="600" cy="190" r="5" fill="#202124"/>
+  <path class="w gnd" d="M600 190 V212"/>
+  <use href="#g" x="600" y="214"/>
+
+  <!-- MT3608 -->
+  <rect class="board" rx="10" x="640" y="80" width="180" height="150" style="fill:#e6f4ea"/>
+  <text x="730" y="106" text-anchor="middle" class="title">MT3608</text>
+  <text x="730" y="122" text-anchor="middle" class="sub">boost converter</text>
+  <text x="648" y="134" class="pin">VIN+</text><text x="648" y="194" class="pin">VIN−</text>
+  <text x="812" y="134" text-anchor="end" class="pin">VOUT+</text><text x="812" y="194" text-anchor="end" class="pin">VOUT−</text>
+  <text x="730" y="222" text-anchor="middle" class="warn">SET TO 5.0 V FIRST!</text>
+  <rect class="stub" x="636" y="126" width="8" height="8"/><rect class="stub" x="636" y="186" width="8" height="8"/>
+  <rect class="stub" x="816" y="126" width="8" height="8"/><rect class="stub" x="816" y="186" width="8" height="8"/>
+
+  <!-- VOUT+ -> +5V, capacitor, VOUT- -> GND -->
+  <path class="w v5" d="M824 130 H960"/>
+  <circle cx="890" cy="130" r="5" fill="#d93025"/>
+  <path class="w v5" d="M890 130 V153"/>
+  <line x1="874" y1="155" x2="906" y2="155" stroke="#3c4043" stroke-width="3"/>
+  <path d="M874 166 Q890 158 906 166" fill="none" stroke="#3c4043" stroke-width="3"/>
+  <text x="878" y="150" text-anchor="end" class="pinS">+</text>
+  <path class="w gnd" d="M890 164 V190"/>
+  <text x="914" y="158" class="pinS">470–1000 µF</text>
+  <text x="914" y="171" class="pinS">≥10 V</text>
+  <path class="w gnd" d="M824 190 H940 V212"/>
+  <circle cx="890" cy="190" r="5" fill="#202124"/>
+  <use href="#g" x="940" y="214"/>
+  <rect x="960" y="118" width="54" height="24" rx="12" fill="#d93025"/>
+  <text x="987" y="135" text-anchor="middle" class="tag">+5V</text>
+
+  <!-- legend / notes box -->
+  <rect x="1040" y="78" width="215" height="160" rx="10" fill="#f1f3f4" stroke="#dadce0"/>
+  <text x="1054" y="100" class="title" style="font-size:13px">Legend</text>
+  <line x1="1054" y1="118" x2="1084" y2="118" class="w v5"/><text x="1092" y="122" class="note">+5 V (MT3608 out)</text>
+  <line x1="1054" y1="138" x2="1084" y2="138" class="w bat"/><text x="1092" y="142" class="note">Battery + (after TP4056)</text>
+  <line x1="1054" y1="158" x2="1084" y2="158" class="w gnd"/><text x="1092" y="162" class="note">GND</text>
+  <line x1="1054" y1="178" x2="1084" y2="178" class="w a"/><text x="1092" y="182" class="note">Channel A · left side</text>
+  <line x1="1054" y1="198" x2="1084" y2="198" class="w b"/><text x="1092" y="202" class="note">Channel B · right side</text>
+  <line x1="1054" y1="218" x2="1084" y2="218" class="w ctl"/><text x="1092" y="222" class="note">Logic power / enable</text>
+
+  <!-- separator -->
+  <line x1="30" y1="270" x2="1250" y2="270" stroke="#dadce0" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <text x="30" y="296" class="note"><tspan font-weight="700">Same-name tags are connected:</tspan> every <tspan fill="#d93025" font-weight="700">+5V</tspan> tag is MT3608 VOUT+, every <tspan fill="#e37400" font-weight="700">BAT+</tspan> tag is TP4056 OUT+, and every ground symbol is the common GND.</text>
+  <text x="30" y="316" class="note">ESP32 pins are grouped by function here; find them on the board by their labels (D25, D26 …) using eps32-wroom-32.png.</text>
+
+  <!-- ====================== ESP32 ====================== -->
+  <rect class="board" rx="10" x="240" y="400" width="220" height="400" style="fill:#f1f3f4"/>
+  <text x="350" y="428" text-anchor="middle" class="title">ESP32 DevKit</text>
+  <text x="350" y="444" text-anchor="middle" class="sub">ESP-WROOM-32 · 30-pin</text>
+
+  <!-- left pins -->
+  <text x="250" y="514" class="pin">VIN</text>
+  <text x="250" y="554" class="pin">GND</text>
+  <text x="250" y="634" class="pin">D34</text><text x="282" y="634" class="pinS">GPIO34 (ADC)</text>
+  <rect class="stub" x="236" y="506" width="8" height="8"/><rect class="stub" x="236" y="546" width="8" height="8"/><rect class="stub" x="236" y="626" width="8" height="8"/>
+
+  <!-- right pins -->
+  <g text-anchor="end">
+    <text x="450" y="474" class="pin">3V3</text>
+    <text x="450" y="514" class="pin">D25</text><text x="418" y="514" class="pinS">GPIO25</text>
+    <text x="450" y="554" class="pin">D26</text><text x="418" y="554" class="pinS">GPIO26</text>
+    <text x="450" y="594" class="pin">D27</text><text x="418" y="594" class="pinS">GPIO27</text>
+    <text x="450" y="634" class="pin">D19</text><text x="418" y="634" class="pinS">GPIO19</text>
+    <text x="450" y="674" class="pin">D22</text><text x="418" y="674" class="pinS">GPIO22</text>
+    <text x="450" y="714" class="pin">D21</text><text x="418" y="714" class="pinS">GPIO21</text>
+    <text x="450" y="754" class="pin">D23</text><text x="418" y="754" class="pinS">GPIO23</text>
+  </g>
+  <g class="stub">
+    <rect x="456" y="466" width="8" height="8"/><rect x="456" y="506" width="8" height="8"/><rect x="456" y="546" width="8" height="8"/>
+    <rect x="456" y="586" width="8" height="8"/><rect x="456" y="626" width="8" height="8"/><rect x="456" y="666" width="8" height="8"/>
+    <rect x="456" y="706" width="8" height="8"/><rect x="456" y="746" width="8" height="8"/>
+  </g>
+  <circle cx="275" cy="780" r="6" fill="#1a73e8"/><text x="287" y="784" class="pinS">GPIO2 = on-board blue LED</text>
+
+  <!-- ESP32 VIN / GND -->
+  <path class="w v5" d="M236 510 H196"/>
+  <rect x="142" y="498" width="54" height="24" rx="12" fill="#d93025"/>
+  <text x="169" y="515" text-anchor="middle" class="tag">+5V</text>
+  <path class="w gnd" d="M236 550 H210 V574"/>
+  <use href="#g" x="210" y="576"/>
+
+  <!-- battery divider on D34 -->
+  <path class="w bat" d="M236 630 H150" style="stroke:#e37400"/>
+  <circle cx="150" cy="630" r="5" fill="#e37400"/>
+  <path class="w bat" d="M150 630 H134"/>
+  <rect x="94" y="622" width="40" height="16" fill="#fff" stroke="#3c4043" stroke-width="2"/>
+  <text x="114" y="616" text-anchor="middle" class="pinS">100k</text>
+  <path class="w bat" d="M94 630 H78"/>
+  <rect x="20" y="618" width="58" height="24" rx="12" fill="#e37400"/>
+  <text x="49" y="635" text-anchor="middle" class="tag">BAT+</text>
+  <path class="w gnd" d="M150 630 V650"/>
+  <rect x="142" y="650" width="16" height="40" fill="#fff" stroke="#3c4043" stroke-width="2"/>
+  <text x="164" y="674" class="pinS">100k</text>
+  <path class="w gnd" d="M150 690 V706"/>
+  <use href="#g" x="150" y="708"/>
+  <text x="20" y="748" class="pinS">Optional battery monitor</text>
+  <text x="20" y="762" class="pinS">(skip it → BATTERY_MONITOR = false)</text>
+
+  <!-- ====================== ESP32 -> TB6612 signals ====================== -->
+  <path class="w ctl" d="M464 470 H636"/>
+  <path class="w a"   d="M464 510 H636"/>
+  <path class="w a"   d="M464 550 H636"/>
+  <path class="w a"   d="M464 590 H636"/>
+  <path class="w ctl" d="M464 630 H636"/>
+  <path class="w b"   d="M464 670 H636"/>
+  <path class="w b"   d="M464 710 H636"/>
+  <path class="w b"   d="M464 750 H636"/>
+
+  <!-- ====================== TB6612FNG ====================== -->
+  <rect class="board" rx="10" x="640" y="400" width="220" height="400" style="fill:#fce8e6"/>
+  <text x="750" y="428" text-anchor="middle" class="title">TB6612FNG</text>
+  <text x="750" y="444" text-anchor="middle" class="sub">dual motor driver</text>
+  <text x="650" y="474" class="pin">VCC</text><text x="686" y="474" class="pinS">logic 3.3 V</text>
+  <text x="650" y="514" class="pin">PWMA</text>
+  <text x="650" y="554" class="pin">AIN1</text>
+  <text x="650" y="594" class="pin">AIN2</text>
+  <text x="650" y="634" class="pin">STBY</text>
+  <text x="650" y="674" class="pin">BIN1</text>
+  <text x="650" y="714" class="pin">BIN2</text>
+  <text x="650" y="754" class="pin">PWMB</text>
+  <g text-anchor="end">
+    <text x="850" y="504" class="pin">A01</text>
+    <text x="850" y="544" class="pin">A02</text>
+    <text x="850" y="664" class="pin">B01</text>
+    <text x="850" y="704" class="pin">B02</text>
+  </g>
+  <text x="700" y="790" text-anchor="middle" class="pin">VM</text>
+  <text x="800" y="790" text-anchor="middle" class="pin">GND</text>
+  <g class="stub">
+    <rect x="636" y="466" width="8" height="8"/><rect x="636" y="506" width="8" height="8"/><rect x="636" y="546" width="8" height="8"/>
+    <rect x="636" y="586" width="8" height="8"/><rect x="636" y="626" width="8" height="8"/><rect x="636" y="666" width="8" height="8"/>
+    <rect x="636" y="706" width="8" height="8"/><rect x="636" y="746" width="8" height="8"/>
+    <rect x="856" y="496" width="8" height="8"/><rect x="856" y="536" width="8" height="8"/>
+    <rect x="856" y="656" width="8" height="8"/><rect x="856" y="696" width="8" height="8"/>
+    <rect x="696" y="796" width="8" height="8"/><rect x="796" y="796" width="8" height="8"/>
+  </g>
+
+  <!-- TB6612 VM / GND -->
+  <path class="w v5" d="M700 804 V830"/>
+  <rect x="673" y="830" width="54" height="24" rx="12" fill="#d93025"/>
+  <text x="700" y="847" text-anchor="middle" class="tag">+5V</text>
+  <path class="w gnd" d="M800 804 V830"/>
+  <use href="#g" x="800" y="832"/>
+  <text x="750" y="882" text-anchor="middle" class="pinS">VM = motor power · use any GND pin</text>
+
+  <!-- ====================== MOTORS ====================== -->
+  <text x="1000" y="448" class="pin" style="fill:#1a73e8">LEFT side · channel A (2 motors in parallel)</text>
+  <!-- A01 bus to motor tops -->
+  <path class="w a" d="M864 500 H1000 V465 H1200 V492"/>
+  <path class="w a" d="M1080 465 V492"/>
+  <circle cx="1080" cy="465" r="5" fill="#1a73e8"/>
+  <!-- A02 bus to motor bottoms -->
+  <path class="w a" d="M864 540 H970 V575 H1200 V548" style="stroke-dasharray:8 5"/>
+  <path class="w a" d="M1080 575 V548" style="stroke-dasharray:8 5"/>
+  <circle cx="1080" cy="575" r="5" fill="#1a73e8"/>
+
+  <text x="1000" y="606" class="pin" style="fill:#188038">RIGHT side · channel B (2 motors in parallel)</text>
+  <!-- B01 bus -->
+  <path class="w b" d="M864 660 H1000 V625 H1200 V652"/>
+  <path class="w b" d="M1080 625 V652"/>
+  <circle cx="1080" cy="625" r="5" fill="#188038"/>
+  <!-- B02 bus -->
+  <path class="w b" d="M864 700 H970 V735 H1200 V708" style="stroke-dasharray:8 5"/>
+  <path class="w b" d="M1080 735 V708" style="stroke-dasharray:8 5"/>
+  <circle cx="1080" cy="735" r="5" fill="#188038"/>
+
+  <!-- motor symbols -->
+  <g font-weight="700" text-anchor="middle">
+    <circle cx="1080" cy="520" r="28" fill="#fff8e1" stroke="#3c4043" stroke-width="2.5"/>
+    <text x="1080" y="522" style="font-size:18px;fill:#202124">M</text><text x="1080" y="537" class="pinS">front</text>
+    <circle cx="1200" cy="520" r="28" fill="#fff8e1" stroke="#3c4043" stroke-width="2.5"/>
+    <text x="1200" y="522" style="font-size:18px;fill:#202124">M</text><text x="1200" y="537" class="pinS">rear</text>
+    <circle cx="1080" cy="680" r="28" fill="#fff8e1" stroke="#3c4043" stroke-width="2.5"/>
+    <text x="1080" y="682" style="font-size:18px;fill:#202124">M</text><text x="1080" y="697" class="pinS">front</text>
+    <circle cx="1200" cy="680" r="28" fill="#fff8e1" stroke="#3c4043" stroke-width="2.5"/>
+    <text x="1200" y="682" style="font-size:18px;fill:#202124">M</text><text x="1200" y="697" class="pinS">rear</text>
+  </g>
+  <text x="960" y="775" class="note">Solid = terminal 1 (A01 / B01)</text>
+  <text x="960" y="793" class="note">Dashed = terminal 2 (A02 / B02)</text>
+  <text x="960" y="815" class="note">Both motors on one side must roll the same way.</text>
+  <text x="960" y="833" class="note">Side runs backward? Swap its 2 wires at the driver,</text>
+  <text x="960" y="851" class="note">or set LEFT_INVERT / RIGHT_INVERT = true.</text>
+
+  <!-- footer -->
+  <text x="30" y="910" class="sub">Driving: right = left motors FWD + right motors REV · left = left REV + right FWD · Wi-Fi "RC Tamiya CT 32 T" → http://10.10.10.10</text>
+</svg>
