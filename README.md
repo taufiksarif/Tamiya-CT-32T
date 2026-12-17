@@ -71,6 +71,7 @@ A 4-wheel-drive RC car built around an **ESP32**. You drive it from a phone's we
 | Electrolytic capacitor, **470–1000 µF, 10 V or more** | 1 | Across the MT3608 output. Stops the ESP32 resetting when the motors start |
 | Ceramic capacitor 100 nF (0.1 µF) | 4 | Optional: one across the terminals of each motor to cut electrical noise |
 | Resistor **100 kΩ** | 2 | Optional: battery voltage monitor |
+| Ceramic capacitor **100 nF – 1 µF** | 1 | Optional, goes with the battery monitor: D34 to GND, steadies the reading |
 | Jumper wires / silicone wire (22–24 AWG for signals, 20–22 AWG for power and motors) | – | Wiring |
 | Chassis, screws, double-sided tape | – | Mounting |
 | Multimeter | 1 | **Needed** to set the MT3608 output voltage |
@@ -234,10 +235,26 @@ These pins were chosen to avoid the ESP32's boot-sensitive pins (GPIO 0, 2, 5, 1
 ```
  TP4056 OUT+ ──[ 100 kΩ ]──┬──[ 100 kΩ ]── GND
                            │
+                           ├──|| 100 nF – 1 µF ── GND   (recommended)
+                           │
                         ESP32 D34 (GPIO34)
 ```
 
 The divider halves the battery voltage (4.2 V becomes 2.1 V) so it is safe for the 3.3 V ESP32 input. It draws only about 20 µA. If you don't fit it, set `BATTERY_MONITOR = false` in the sketch. Otherwise the page shows a meaningless reading, or "n/a".
+
+The **capacitor from D34 to GND** (any ceramic 100 nF – 1 µF) steadies the reading. Without it, Wi-Fi and motor switching noise make each sample wobble.
+
+#### How the battery % is worked out
+
+A LiPo's voltage drops 0.1–0.3 V while the motors pull current and comes back when they stop. Reading it naively makes the % jump up and down. The sketch avoids that:
+
+1. **Measures only when the car is standing still.** The reading pauses while you drive and resumes once the motors have been stopped for 3 s (`VBAT_REST_MS`). While driving, the page keeps showing the last value.
+2. **Ignores noise spikes.** Each measurement takes 32 samples, drops the 8 highest and 8 lowest, and averages the rest.
+3. **Averages slowly.** The voltage is averaged over about 20 s (`VBAT_SMOOTH_S`).
+4. **Uses a real LiPo curve.** The voltage is turned into % with a LiPo discharge table instead of a straight line from 3.3 V to 4.2 V, so 50 % really means about half.
+5. **Shows steps of 5 % that only go down.** The % only goes back up if it rises by 10 % or more (`VBAT_RISE_PCT`), which happens when charging.
+
+Because of steps 1 and 3, the % updates slowly, a few seconds after you stop. That's expected. If the page's voltage differs from a multimeter at TP4056 `OUT+`, set `VBAT_CAL` to *multimeter ÷ page*, for example `4.02 / 3.96 = 1.015`.
 
 ### Complete wiring overview
 
@@ -276,7 +293,7 @@ The divider halves the battery voltage (4.2 V becomes 2.1 V) so it is safe for t
 11. **Wire ground**: MT3608 `VOUT−` → TB6612 `GND` and ESP32 `GND`. Every part must share one ground.
 12. **Wire logic**: ESP32 `3V3` → TB6612 `VCC`.
 13. **Wire the 7 control lines** using the [pin mapping table](#esp32--tb6612fng).
-14. (Optional) **Wire the battery divider** to GPIO34.
+14. (Optional) **Wire the battery divider** to GPIO34, with the small capacitor from GPIO34 to GND.
 15. Check every connection again before turning the power on, especially **5 V and GND** to the ESP32 and the **battery polarity**.
 
 ---
@@ -414,7 +431,11 @@ Everything is at the top of the sketch, in the **User settings** block.
 | `PWM_FREQ` | `20000` | Motor PWM frequency (20 kHz = silent) |
 | `LED_BLINK_MS` | `500` | LED blink speed while waiting for a phone |
 | `BATTERY_MONITOR` | `true` | Set to `false` if the 100 kΩ divider isn't fitted |
-| `VBAT_EMPTY` / `VBAT_FULL` | `3.30` / `4.20` V | Voltages shown as 0 % and 100 % |
+| `VBAT_CAL` | `1.00` | Voltage correction: multimeter reading ÷ page reading |
+| `VBAT_REST_MS` | `3000` | Battery is only measured after the motors have been stopped this long |
+| `VBAT_SMOOTH_S` | `20` | Averaging time of the battery voltage, in seconds |
+| `VBAT_PCT_STEP` | `5` | Battery % is shown in steps of this size |
+| `VBAT_RISE_PCT` | `10` | Shown % only goes back up after rising this much (charging) |
 
 On the web page (inside the sketch's `INDEX_HTML`):
 
@@ -438,6 +459,8 @@ On the web page (inside the sketch's `INDEX_HTML`):
 | Car turns the wrong way | Left and right motor pairs are swapped at the driver. |
 | Car pulls to one side when going straight | Normal for cheap BO motors. Try swapping wheels/motors, or lower the speed. |
 | Battery shows **n/a** or **0 %** | The 100 kΩ divider isn't fitted (set `BATTERY_MONITOR = false`), or it's wired wrong. |
+| Battery % doesn't change while driving | Expected: it's measured only when the car has stood still for 3 s, so motor load doesn't distort it. |
+| Battery % differs from the real charge | Compare the page's voltage with a multimeter at TP4056 `OUT+` and set `VBAT_CAL`. Fit the D34 capacitor. |
 | Everything cuts out under hard driving | The TP4056 protection tripped from too much current (stalled wheels). Switch off and on again. Avoid pushing against walls. |
 | TB6612 gets hot | Wheels stalled or blocked. Each channel carries two motors. Keep the wheels free and lower **Drive speed**. |
 | Upload fails (`Connecting...` timeout) | Hold **BOOT** during upload. Try another USB cable (some are charge-only). Install the CP2102 driver. |

@@ -91,8 +91,11 @@ const uint32_t FAILSAFE_MS = 600;
 const bool  BATTERY_MONITOR = true;
 const int   PIN_VBAT        = 34;     // ADC1 pin (works while Wi-Fi is on)
 const float VBAT_DIVIDER    = 2.0f;   // 100k / 100k
-const float VBAT_EMPTY      = 3.30f;
-const float VBAT_FULL       = 4.20f;
+const float VBAT_CAL        = 1.00f;  // fine-tune: multimeter volts / page volts
+const uint32_t VBAT_REST_MS = 3000;   // measure only after the motors stopped this long
+const float VBAT_SMOOTH_S   = 20.0f;  // averaging time (seconds) of the voltage
+const int   VBAT_PCT_STEP   = 5;      // show % in steps of 5
+const int   VBAT_RISE_PCT   = 10;     // % only goes back up after rising this much (charging)
 // --------------------------------------------------------------------
 
 WebServer server(80);
@@ -105,7 +108,10 @@ uint32_t lastBattMs = 0;
 uint32_t lastBlinkMs = 0;
 bool clientConnected = false;
 bool ledState = false;
-float vbat = 0;
+float vbat = 0;                     // smoothed resting battery voltage
+int battPct = -1;                   // % shown on the phone (-1 = no reading yet)
+uint32_t lastMotionMs = 0;          // last time any motor was turning
+const uint32_t BATT_INTERVAL_MS = 500;
 
 // ---------------------------- PWM helpers ---------------------------
 // Arduino-ESP32 core 3.x changed the LEDC API; support both.
@@ -162,17 +168,58 @@ float rampToward(float cur, float tgt) {
 }
 
 // ----------------------------- Battery ------------------------------
-void readBattery() {
-  if (!BATTERY_MONITOR) return;
-  uint32_t mv = 0;
-  for (int i = 0; i < 16; i++) mv += analogReadMilliVolts(PIN_VBAT);
-  float v = (mv / 16.0f) / 1000.0f * VBAT_DIVIDER;
-  vbat = (vbat == 0) ? v : (vbat * 0.8f + v * 0.2f);   // smooth
+// Why the reading is handled this way:
+//  - The battery voltage sags 0.1-0.3 V while the motors pull current and
+//    recovers when they stop, so it is only measured when the car has been
+//    standing still for VBAT_REST_MS. While driving the last value is kept.
+//  - Each measurement takes 32 ADC samples, throws away the 8 lowest and
+//    8 highest (Wi-Fi / PWM noise spikes) and averages the rest.
+//  - The voltage is then averaged over about VBAT_SMOOTH_S seconds.
+//  - % comes from a LiPo discharge table (not a straight line), is rounded
+//    to VBAT_PCT_STEP and only goes down - unless it rises by VBAT_RISE_PCT
+//    or more (battery being charged).
+
+float sampleBattery() {
+  const int N = 32;
+  uint32_t s[N];
+  for (int i = 0; i < N; i++) s[i] = analogReadMilliVolts(PIN_VBAT);
+  for (int i = 1; i < N; i++) {                 // insertion sort
+    uint32_t k = s[i]; int j = i - 1;
+    while (j >= 0 && s[j] > k) { s[j + 1] = s[j]; j--; }
+    s[j + 1] = k;
+  }
+  uint32_t sum = 0;
+  for (int i = N / 4; i < N - N / 4; i++) sum += s[i];   // middle half
+  return (sum / (float)(N / 2)) / 1000.0f * VBAT_DIVIDER * VBAT_CAL;
 }
 
-int batteryPercent() {
-  float p = (vbat - VBAT_EMPTY) / (VBAT_FULL - VBAT_EMPTY) * 100.0f;
-  return constrain((int)p, 0, 100);
+// Resting voltage -> % for a single-cell LiPo
+float lipoPercent(float v) {
+  static const float V[] = {3.27f, 3.61f, 3.69f, 3.71f, 3.73f, 3.75f, 3.77f, 3.79f, 3.80f, 3.82f, 3.84f,
+                            3.85f, 3.87f, 3.91f, 3.95f, 3.98f, 4.02f, 4.08f, 4.11f, 4.15f, 4.20f};
+  const int n = sizeof(V) / sizeof(V[0]);       // 21 points = 0, 5, 10 ... 100 %
+  if (v <= V[0])     return 0;
+  if (v >= V[n - 1]) return 100;
+  for (int i = 1; i < n; i++) {
+    if (v < V[i]) return (i - 1) * 5.0f + 5.0f * (v - V[i - 1]) / (V[i] - V[i - 1]);
+  }
+  return 100;
+}
+
+void updateBattery(bool force) {
+  if (!BATTERY_MONITOR) return;
+  if (!force && millis() - lastMotionMs < VBAT_REST_MS) return;   // driving: hold value
+
+  if (vbat == 0) {                                                 // first reading: extra careful
+    float sum = 0;
+    for (int i = 0; i < 8; i++) sum += sampleBattery();
+    vbat = sum / 8;
+  } else {
+    vbat += (sampleBattery() - vbat) * (BATT_INTERVAL_MS / 1000.0f) / VBAT_SMOOTH_S;
+  }
+
+  int p = (int)(lipoPercent(vbat) / VBAT_PCT_STEP + 0.5f) * VBAT_PCT_STEP;
+  if (battPct < 0 || p < battPct || p >= battPct + VBAT_RISE_PCT) battPct = p;
 }
 
 // ------------------------------ Web page ----------------------------
@@ -402,7 +449,7 @@ void handleCmd() {
   }
   char json[64];
   snprintf(json, sizeof(json), "{\"v\":%.2f,\"p\":%d}",
-           BATTERY_MONITOR ? vbat : 0.0f, BATTERY_MONITOR ? batteryPercent() : -1);
+           BATTERY_MONITOR ? vbat : 0.0f, BATTERY_MONITOR ? battPct : -1);
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
@@ -431,7 +478,7 @@ void setup() {
   applyMotors();                       // everything off
   digitalWrite(PIN_STBY, HIGH);        // enable driver
 
-  if (BATTERY_MONITOR) readBattery();   // default ADC range already covers ~0-3.1 V
+  updateBattery(true);                 // first reading (default ADC range covers ~0-3.1 V)
 
   WiFi.mode(WIFI_AP);
   WiFi.softAP(AP_SSID, AP_PASS, AP_CHANNEL);
@@ -467,12 +514,13 @@ void loop() {
     currentL = rampToward(currentL, targetL);
     currentR = rampToward(currentR, targetR);
     applyMotors();
+    if (currentL != 0 || currentR != 0) lastMotionMs = now;
   }
 
   // Battery + client count
-  if (now - lastBattMs >= 500) {
+  if (now - lastBattMs >= BATT_INTERVAL_MS) {
     lastBattMs = now;
-    readBattery();
+    updateBattery(false);
     clientConnected = WiFi.softAPgetStationNum() > 0;
   }
 

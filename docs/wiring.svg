@@ -163,8 +163,17 @@
   <text x="164" y="674" class="pinS">100k</text>
   <path class="w gnd" d="M150 690 V706"/>
   <use href="#g" x="150" y="708"/>
+  <!-- noise capacitor D34 -> GND -->
+  <circle cx="205" cy="630" r="5" fill="#e37400"/>
+  <path class="w bat" d="M205 630 V658"/>
+  <line x1="191" y1="660" x2="219" y2="660" stroke="#3c4043" stroke-width="3"/>
+  <line x1="191" y1="668" x2="219" y2="668" stroke="#3c4043" stroke-width="3"/>
+  <path class="w gnd" d="M205 670 V706"/>
+  <use href="#g" x="205" y="708"/>
+  <text x="198" y="694" text-anchor="end" class="pinS">100nF</text>
   <text x="20" y="748" class="pinS">Optional battery monitor</text>
   <text x="20" y="762" class="pinS">(skip it → BATTERY_MONITOR = false)</text>
+  <text x="20" y="776" class="pinS">100 nF–1 µF cap steadies the reading</text>
 
   <!-- ====================== ESP32 -> TB6612 signals ====================== -->
   <path class="w ctl" d="M464 470 H636"/>
