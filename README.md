@@ -41,7 +41,8 @@ A 4-wheel-drive RC car built around an **ESP32**. You drive it from a phone's we
 - **Tank steering**, as you specified:
   - **Turn right:** left motors forward, right motors reverse.
   - **Turn left:** left motors reverse, right motors forward.
-- **Speed ramp.** The car starts gently, taking 0.9 s from 0 to full speed, and stops faster (0.25 s). When it changes direction it slows to zero first, then speeds up the other way.
+- **Speed ramp.** The car starts smoothly, taking 0.5 s from 0 to full speed, and stops faster (0.25 s). When it changes direction it slows to zero first, then speeds up the other way.
+- **TURBO button.** Hold it with your right thumb while driving with the stick, and forward/reverse jump to full power. Let go and the car returns to your slider speed. Spins aren't boosted, so they stay controllable.
 - **Failsafe.** If the phone stops sending commands for 0.6 s (screen locked, out of range, browser switched), the car stops by itself.
 - **Status LED.** The blue LED on the ESP32 blinks while it waits for a phone and stays on once a phone is connected.
 - **Battery level (optional).** The control page shows the voltage and percentage.
@@ -366,6 +367,9 @@ No extra libraries are needed. The sketch uses `WiFi.h` and `WebServer.h`, which
  │          │   stick     │      └─────┘ └───────────┴───────────┘       │
  │          └─────────────┘      Drive speed ━━━━━━━━━━━━━━━●━━━━  80%    │
  │                 v             Turn speed  ━━━━━━━━━●━━━━━━━━━  60%    │
+ │                               ┌─────────────────────────────────┐    │
+ │                               │       T U R B O  (hold)         │    │
+ │                               └─────────────────────────────────┘    │
  └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -377,6 +381,7 @@ No extra libraries are needed. The sketch uses `WiFi.h` and `WebServer.h`, which
 | **Smooth / 4-way** | Driving mode (see below). Remembered on the phone |
 | **Drive speed** (20–100 %) | Top speed for forward/reverse. Remembered |
 | **Turn speed** (20–100 %) | Top speed for spinning. Lower is easier to control. Remembered |
+| **TURBO** (hold) | Full forward/reverse power (100 %), whatever the Drive speed slider says. The stick still sets how much of it you use. Spins aren't boosted. Let go to return to normal |
 | **● connected / offline** | Green when the car answers, red when the link is lost |
 | **🔋 %** | Battery level (only with the battery divider fitted) |
 | **⛶** | Android Chrome only: full screen and landscape lock |
@@ -401,6 +406,18 @@ No extra libraries are needed. The sketch uses `WiFi.h` and `WebServer.h`, which
 | ← / A | Spin left |
 | → / D | Spin right |
 | Two keys together | Curve (Smooth mode) |
+| Shift (hold) | Turbo |
+
+### Getting more speed
+
+From free to more work:
+
+1. **Software (already in the sketch):** set **Drive speed** to 100 %, or hold **TURBO**. That's +25 % over the default 80 %.
+2. **Raise the MT3608 output to 5.5–6.0 V** (6 V is the BO motors' maximum rating). That's about +10–20 %. Then start hard a few times: if the ESP32 resets (LED goes back to blinking), the MT3608 is at its limit, so go back to about 5.5 V. To check, measure TB6612 `VM` while driving on the floor. If it already sags well below 5 V, more voltage won't help.
+3. **Faster BO motors** (for example a 300 RPM version instead of ~150–200 RPM) gives +50–100 %. **Bigger wheels** (85–100 mm) give +30–50 %. Both fit the same mounts and shafts but have less pulling power.
+4. **2-cell LiPo (7.4 V) with a step-down converter** to 6 V for the motors and 5 V for the ESP32 removes the MT3608 limit. It needs a 2S charger/protection board instead of the TP4056.
+
+> ⚠️ Don't run BO motors above 6 V: the plastic gears and brushes wear out quickly.
 
 ### Blue LED on the ESP32
 
@@ -425,7 +442,7 @@ Everything is at the top of the sketch, in the **User settings** block.
 | `PIN_…` | see [Pin mapping](#5-pin-mapping) | GPIO assignment |
 | `LEFT_INVERT` / `RIGHT_INVERT` | `false` | Reverse one side's direction without rewiring |
 | `MIN_DUTY` | `70` | Lowest PWM (out of 255) that actually turns the motors. Raise it if the motors hum but don't move at low speed |
-| `ACCEL_TIME_MS` | `900` | Time from standstill to full speed (the **start ramp**) |
+| `ACCEL_TIME_MS` | `500` | Time from standstill to full speed (the **start ramp**). Lower = punchier start but bigger current spike; don't go below about 400 |
 | `DECEL_TIME_MS` | `250` | Time from full speed to stop, also used when reversing |
 | `FAILSAFE_MS` | `600` | Stop if no command arrives for this long |
 | `PWM_FREQ` | `20000` | Motor PWM frequency (20 kHz = silent) |

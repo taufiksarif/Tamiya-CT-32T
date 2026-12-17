@@ -12,6 +12,7 @@
             Smooth / 4-way mode on the right. If the phone is held upright
             the page rotates itself, so just turn the phone sideways.
             Smooth = diagonals make curved turns; 4-way = straight or spin only.
+            Hold TURBO for full forward/reverse power (spins are not boosted).
 
    DRIVE (one TB6612FNG, 2 channels):
      Channel A -> both LEFT  motors in parallel
@@ -80,7 +81,7 @@ const uint8_t  PWM_BITS = 8;      // duty 0..255
 const int MIN_DUTY = 70;
 
 // Ramp timing
-const uint32_t ACCEL_TIME_MS = 900;   // 0 -> full speed
+const uint32_t ACCEL_TIME_MS = 500;   // 0 -> full speed (shorter = punchier start, more current)
 const uint32_t DECEL_TIME_MS = 250;   // full speed -> 0 (release / reverse)
 const uint32_t RAMP_TICK_MS  = 10;
 
@@ -294,6 +295,12 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   .sl b{color:#e8eaed}
   input[type=range]{width:100%;height:30px;margin:0;accent-color:#f29900;touch-action:none}
   .hint{font-size:12px;color:#5f6368;text-align:center}
+  .turbo{width:100%;height:54px;border:0;border-radius:16px;touch-action:none;
+         background:#2a2f36;color:#f29900;font:800 18px system-ui,sans-serif;letter-spacing:3px;
+         box-shadow:0 4px 0 #1a1d21;transition:transform .05s,background .05s,box-shadow .05s}
+  .turbo small{display:block;font-size:10px;font-weight:500;letter-spacing:.5px;color:#7b8189;margin-top:1px}
+  .turbo.on{background:#f29900;color:#111;transform:translateY(3px);box-shadow:0 1px 0 #1a1d21,0 0 18px rgba(242,153,0,.55)}
+  .turbo.on small{color:#3a2a00}
   header{align-self:end}
   .panel{align-self:start}
   .fs{border:0;background:#1a1e23;color:#9aa0a6;border-radius:8px;width:30px;height:26px;font-size:15px;line-height:1;display:none}
@@ -329,7 +336,8 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
     </div>
     <div class="sl"><label>Drive speed <b id="dv">80%</b></label><input id="drive" type="range" min="20" max="100" value="80"></div>
     <div class="sl"><label>Turn speed <b id="tv">60%</b></label><input id="turn" type="range" min="20" max="100" value="60"></div>
-    <div class="hint">Drag the stick &middot; let go to stop &middot; keyboard: arrows / WASD</div>
+    <button class="turbo" id="turbo">TURBO<small>hold for full speed</small></button>
+    <div class="hint">Drag the stick &middot; let go to stop &middot; keys: arrows / WASD, Shift = turbo</div>
   </section>
 </div>
 
@@ -354,7 +362,7 @@ if(de.requestFullscreen){
   });
 }
 let sx=0, sy=0, dragId=null;                 // stick position -1..1 (y up = +)
-let mode=localStorage.mode||'smooth';
+let mode=localStorage.mode||'smooth', turbo=false;
 let busy=false, pending=false, lastSend=0, fails=0, sentL=0, sentR=0;
 drive.value=localStorage.drive||80; turn.value=localStorage.turn||60;
 
@@ -368,7 +376,7 @@ function moveStick(e){
   placeKnob(dx,dy); sx=dx/max; sy=-dy/max; update();
 }
 function release(){ dragId=null; knob.classList.remove('drag'); placeKnob(0,0); sx=sy=0; update(); }
-base.addEventListener('pointerdown',e=>{ e.preventDefault(); dragId=e.pointerId; base.setPointerCapture(dragId); knob.classList.add('drag'); moveStick(e); });
+base.addEventListener('pointerdown',e=>{ e.preventDefault(); dragId=e.pointerId; knob.classList.add('drag'); moveStick(e); try{ base.setPointerCapture(dragId); }catch(_){} });
 base.addEventListener('pointermove',e=>{ if(e.pointerId===dragId) moveStick(e); });
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>base.addEventListener(t,e=>{ if(e.pointerId===dragId) release(); }));
 
@@ -378,7 +386,7 @@ function levels(){
   if(m<DEADZONE) return [0,0];
   const k=Math.min(1,(m-DEADZONE)/(1-DEADZONE))/m; x*=k; y*=k;   // rescale past deadzone
   if(mode==='4way'){ const a=Math.hypot(x,y); if(Math.abs(x)>Math.abs(y)){x=Math.sign(x)*a;y=0}else{y=Math.sign(y)*a;x=0} }
-  const D=drive.value*2.55, T=turn.value*2.55;
+  const D=turbo?255:drive.value*2.55, T=turn.value*2.55;   // turbo = full forward/reverse power
   let l=y*D + x*T, r=y*D - x*T;            // push right: left fwd, right rev (spin)
   const peak=Math.max(Math.abs(l),Math.abs(r)), cap=Math.max(D,T);
   if(peak>cap){ l*=cap/peak; r*=cap/peak; }
@@ -422,12 +430,19 @@ const held=new Set(), KX={ArrowLeft:-1,a:-1,ArrowRight:1,d:1}, KY={ArrowUp:1,w:1
 function keys(){ if(dragId!==null) return; let x=0,y=0; held.forEach(k=>{x+=KX[k]||0;y+=KY[k]||0});
   sx=Math.max(-1,Math.min(1,x)); sy=Math.max(-1,Math.min(1,y)); const max=base.offsetWidth*0.30;
   placeKnob(sx*max*(y&&x?0.707:1), -sy*max*(y&&x?0.707:1)); update(); }
-document.addEventListener('keydown',e=>{ if((e.key in KX||e.key in KY)&&!e.repeat){ e.preventDefault(); held.add(e.key); keys(); } });
-document.addEventListener('keyup',e=>{ if(held.delete(e.key)) keys(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Shift'&&!e.repeat){ setTurbo(true); return; } if((e.key in KX||e.key in KY)&&!e.repeat){ e.preventDefault(); held.add(e.key); keys(); } });
+document.addEventListener('keyup',e=>{ if(e.key==='Shift'){ setTurbo(false); return; } if(held.delete(e.key)) keys(); });
+
+// ---------- turbo: hold for full drive power ----------
+const tb=$('turbo');
+function setTurbo(on){ if(turbo===on) return; turbo=on; tb.classList.toggle('on',on); update(); }
+tb.addEventListener('pointerdown',e=>{ e.preventDefault(); setTurbo(true); try{ tb.setPointerCapture(e.pointerId); }catch(_){} });
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>tb.addEventListener(t,()=>setTurbo(false)));
+tb.addEventListener('contextmenu',e=>e.preventDefault());
 
 // Stop when the page is hidden (phone locked, app switched)
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ held.clear(); release(); } });
-window.addEventListener('blur',()=>{ held.clear(); release(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ held.clear(); setTurbo(false); release(); } });
+window.addEventListener('blur',()=>{ held.clear(); setTurbo(false); release(); });
 
 setMode(mode); sliders(); send(true);
 </script>
