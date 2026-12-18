@@ -29,12 +29,11 @@ A 4-wheel-drive RC car built around an **ESP32**. You drive it from a phone's we
   </tr>
 </table>
 
-<!--
-  To get a real video player on GitHub: edit this README on github.com,
-  drag assets/demo.mp4 into the editor right here, and GitHub replaces it with
-  a https://github.com/user-attachments/assets/... link that plays in the page.
-  Then the GIF line above can be removed.
--->
+### Driving demo video
+
+https://github.com/user-attachments/assets/2b7e219f-d0a9-44f9-8f8e-c44694ebca0e
+
+<sub>Video not playing here? <a href="assets/demo.mp4">Open the MP4 from the repo</a> (1 min, 8 MB).</sub>
 
 ---
 
