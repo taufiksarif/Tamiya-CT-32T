@@ -10,6 +10,32 @@ A 4-wheel-drive RC car built around an **ESP32**. You drive it from a phone's we
 | Drive | 4 motors, tank steering (left side and right side driven separately) |
 | Sketch | [`RC_Tamiya_CT32T/RC_Tamiya_CT32T.ino`](RC_Tamiya_CT32T/RC_Tamiya_CT32T.ino) |
 
+## The car
+
+<table>
+  <tr>
+    <th>Finished build</th>
+    <th>Driving demo</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="assets/car.jpg" alt="The finished RC Tamiya CT 32 T: acrylic chassis, 4 BO motors, LiPo battery, MT3608, TP4056, TB6612FNG and ESP32 on a perfboard" width="360">
+    </td>
+    <td align="center" valign="top">
+      <a href="assets/demo.mp4"><img src="assets/demo-preview.gif" alt="RC car driving demo, click to play the full video" width="270"></a>
+      <br>
+      <sub>▶ <a href="assets/demo.mp4">Play the full video (1 min, MP4)</a></sub>
+    </td>
+  </tr>
+</table>
+
+<!--
+  To get a real video player on GitHub: edit this README on github.com,
+  drag assets/demo.mp4 into the editor right here, and GitHub replaces it with
+  a https://github.com/user-attachments/assets/... link that plays in the page.
+  Then the GIF line above can be removed.
+-->
+
 ---
 
 ## Contents
@@ -503,6 +529,10 @@ Tamiya-CT-32T/
 ├── README.md                     ← this file
 ├── RC_Tamiya_CT32T/
 │   └── RC_Tamiya_CT32T.ino       ← the sketch (web page included inside it)
+├── assets/
+│   ├── car.jpg                   ← photo of the finished car (from image.HEIC)
+│   ├── demo.mp4                  ← driving video, 720p H.264 (from video.MOV)
+│   └── demo-preview.gif          ← 6-second animated preview shown in this README
 ├── docs/
 │   ├── wiring.svg                ← wiring diagram (shown in this README)
 │   └── wiring.png                ← same diagram as a high-resolution image

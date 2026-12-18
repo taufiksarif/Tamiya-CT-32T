@@ -1,0 +1,5 @@
+# Original phone files, kept locally only.
+# video.MOV is 106 MB: GitHub refuses files over 100 MB.
+# The web versions used by the README are assets/car.jpg, assets/demo.mp4 and assets/demo-preview.gif.
+assets/video.MOV
+assets/image.HEIC
