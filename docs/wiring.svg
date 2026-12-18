@@ -26,13 +26,13 @@
 
   <rect x="0" y="0" width="1280" height="930" fill="#ffffff"/>
   <text x="640" y="34" text-anchor="middle" style="font-size:22px;font-weight:700;fill:#202124">RC Tamiya CT 32 T: wiring diagram</text>
-  <text x="640" y="54" text-anchor="middle" class="sub">ESP32 DevKit · TB6612FNG · MT3608 (5.0 V) · TP4056 · LiPo 606090 3.7 V 4000 mAh · 4 × BO motor</text>
+  <text x="640" y="54" text-anchor="middle" class="sub">ESP32 DevKit · TB6612FNG · MT3608 (5.0 V) · TP4056 · LiPo 606090 3.7 V 5000 mAh · 4 × BO motor</text>
 
   <!-- ====================== POWER ROW ====================== -->
   <!-- Battery -->
   <rect class="board" rx="10" x="30" y="85" width="180" height="130" style="fill:#fff8e1"/>
   <text x="120" y="120" text-anchor="middle" class="title">LiPo 606090</text>
-  <text x="120" y="140" text-anchor="middle" class="sub">1 cell · 3.7 V · 4000 mAh</text>
+  <text x="120" y="140" text-anchor="middle" class="sub">1 cell · 3.7 V · 5000 mAh</text>
   <text x="120" y="156" text-anchor="middle" class="sub">(3.0 V empty – 4.2 V full)</text>
   <text x="200" y="124" text-anchor="end" class="pin" style="fill:#d93025">+ red</text>
   <text x="200" y="184" text-anchor="end" class="pin">− black</text>

@@ -85,7 +85,7 @@ https://github.com/user-attachments/assets/2b7e219f-d0a9-44f9-8f8e-c44694ebca0e
 | 1 | **ESP32 DevKit, ESP-WROOM-32** (30-pin) | 1 | Brain: Wi-Fi access point, web server, motor control | [eps32-wroom-32.png](eps32-wroom-32.png) |
 | 2 | **TB6612FNG** dual motor driver module | 1 | Drives the left side (channel A) and the right side (channel B) | [TB6612FNG.jpg](TB6612FNG.jpg) |
 | 3 | **BO gear motor with wheel** (3–6 V, yellow) | 4 | Drive wheels: 2 left, 2 right | [BO Gear Motor 4 Pcs.jpg](BO%20Gear%20Motor%204%20Pcs.jpg) |
-| 4 | **LiPo battery 606090**, 3.7 V 4000 mAh, 1 cell | 1 | Power source | [606090 battery.jpg](606090%20battery.jpg) |
+| 4 | **LiPo battery 606090**, 3.7 V 5000 mAh, 1 cell | 1 | Power source | [606090 battery.jpg](606090%20battery.jpg) (photo shows the 4000 mAh version; the car uses 5000 mAh) |
 | 5 | **TP4056 charger module** (USB-C, with protection, has `OUT+/OUT-`) | 1 | Charges the battery and protects it from over-discharge, over-current and short circuit | [TP-4056.png](TP-4056.png) |
 | 6 | **MT3608 boost converter** | 1 | Raises 3.0–4.2 V from the battery to a steady **5.0 V** for the motors and the ESP32 | [MT3608.jpg](MT3608.jpg) |
 
@@ -106,7 +106,7 @@ https://github.com/user-attachments/assets/2b7e219f-d0a9-44f9-8f8e-c44694ebca0e
 
 | Part | Rating |
 |---|---|
-| LiPo 606090 | 3.7 V nominal, 4.2 V full, about 3.0 V empty; 4000 mAh |
+| LiPo 606090 | 3.7 V nominal, 4.2 V full, about 3.0 V empty; 5000 mAh |
 | TP4056 | 1 A charging (default), protection trips at about 3 A load |
 | MT3608 | Input 2–24 V, output up to 28 V (**adjustable, set it first!**), switch limit about 2 A |
 | TB6612FNG | VM 2.5–13.5 V, about 1.2 A continuous / 3.2 A peak **per channel**, logic VCC 2.7–5.5 V |
@@ -163,7 +163,7 @@ https://github.com/user-attachments/assets/2b7e219f-d0a9-44f9-8f8e-c44694ebca0e
                            │
   ┌──────────────┐   ┌─────┴───────┐        ┌──────────┐       ┌──────────────┐
   │ LiPo 606090  │   │   TP4056    │ OUT+   │  SWITCH  │ VIN+  │    MT3608    │ VOUT+ (5.0 V)
-  │ 3.7V 4000mAh │═══│ B+      OUT+├────────┤  ON/OFF  ├───────┤VIN+     VOUT+├────┬──────────► TB6612 VM
+  │ 3.7V 5000mAh │═══│ B+      OUT+├────────┤  ON/OFF  ├───────┤VIN+     VOUT+├────┬──────────► TB6612 VM
   │  red  (+) ───┼───┤B+           │        └──────────┘       │              │    │
   │  black(-) ───┼───┤B-       OUT-├───────────────────────────┤VIN-     VOUT-├─┐  ├──────────► ESP32 VIN
   └──────────────┘   └─────────────┘                           └──────────────┘ │  │
@@ -196,7 +196,7 @@ https://github.com/user-attachments/assets/2b7e219f-d0a9-44f9-8f8e-c44694ebca0e
 ### Charging
 
 - Plug a USB-C charger into the TP4056. The **red LED** means charging and the **blue/green LED** means full.
-- A 4000 mAh battery takes about **4–5 hours** from empty at 1 A.
+- A 5000 mAh battery takes about **5½–6½ hours** from empty at 1 A.
 - **Turn the power switch OFF while charging.** That way all the charging current goes to the battery and the charger can tell correctly when it is full.
 
 ---
