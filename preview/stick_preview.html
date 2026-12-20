@@ -28,6 +28,10 @@
   .st{display:flex;gap:12px;font-size:13px;color:#9aa0a6;align-items:center;white-space:nowrap}
   .dot{width:10px;height:10px;border-radius:50%;background:#d93025;display:inline-block;margin-right:5px;vertical-align:-1px}
   .dot.ok{background:#1e8e3e}
+  .bat{display:inline-flex;align-items:center;gap:6px}
+  .bico{position:relative;width:26px;height:13px;border:2px solid #9aa0a6;border-radius:3px;box-sizing:border-box}
+  .bico::after{content:"";position:absolute;right:-5px;top:2px;width:3px;height:5px;border-radius:0 2px 2px 0;background:#9aa0a6}
+  .bfill{position:absolute;left:1px;top:1px;bottom:1px;width:0;border-radius:1px;background:#1e8e3e;transition:width .4s,background .4s}
 
   /* ---------- analog stick ---------- */
   .drive{grid-area:drive;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
@@ -84,7 +88,7 @@
 <div class="app">
   <header>
     <h1>RC Tamiya CT 32 T</h1>
-    <div class="st"><span><span id="dot" class="dot"></span><span id="cs">offline</span></span><span id="bat">&#128267; --</span><button class="fs" id="fs" title="Full screen">&#x26F6;</button></div>
+    <div class="st"><span><span id="dot" class="dot"></span><span id="cs">offline</span></span><span class="bat"><span class="bico"><span class="bfill" id="bf"></span></span><span id="bat">--</span></span><button class="fs" id="fs" title="Full screen">&#x26F6;</button></div>
   </header>
 
   <section class="drive">
@@ -185,10 +189,16 @@ async function send(force){
   try{
     const j=await (await fetch(`/cmd?l=${l}&r=${r}`,{signal:ctl.signal,cache:'no-store'})).json();
     fails=0; online(true);
-    $('bat').textContent = (j.v>2.5) ? `\u{1F50B} ${j.p}% (${j.v.toFixed(2)}V)` : '\u{1F50B} n/a';
+    showBat(j.v,j.p);
   }catch(e){ if(++fails>2) online(false); }
   clearTimeout(to); busy=false;
   if(pending){ pending=false; send(true); }
+}
+function showBat(v,p){
+  const ok=v>2.5&&p>=0, f=$('bf');
+  $('bat').textContent = ok ? `${p}% (${v.toFixed(2)}V)` : 'n/a';
+  f.style.width = ok ? `calc((100% - 2px) * ${p/100})` : '0';
+  f.style.background = p>50 ? '#1e8e3e' : p>20 ? '#f29900' : '#d93025';
 }
 function online(ok){ $('dot').classList.toggle('ok',ok); $('cs').textContent=ok?'connected':'offline'; }
 setInterval(()=>{ const moving=sentL||sentR; if(Date.now()-lastSend>=(moving?120:1000)) send(false); },40);

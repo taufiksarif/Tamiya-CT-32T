@@ -93,6 +93,8 @@ const bool  BATTERY_MONITOR = true;
 const int   PIN_VBAT        = 34;     // ADC1 pin (works while Wi-Fi is on)
 const float VBAT_DIVIDER    = 2.0f;   // 100k / 100k
 const float VBAT_CAL        = 1.00f;  // fine-tune: multimeter volts / page volts
+const float VBAT_LOAD_COMP  = 0.06f;  // volts the cell sags under the ESP32 + Wi-Fi load (measured)
+const bool  VBAT_LOG        = true;   // print the battery reading on Serial every 5 s
 const uint32_t VBAT_REST_MS = 3000;   // measure only after the motors stopped this long
 const float VBAT_SMOOTH_S   = 20.0f;  // averaging time (seconds) of the voltage
 const int   VBAT_PCT_STEP   = 5;      // show % in steps of 5
@@ -175,6 +177,11 @@ float rampToward(float cur, float tgt) {
 //    standing still for VBAT_REST_MS. While driving the last value is kept.
 //  - Each measurement takes 32 ADC samples, throws away the 8 lowest and
 //    8 highest (Wi-Fi / PWM noise spikes) and averages the rest.
+//  - Even standing still the ESP32 + Wi-Fi draw ~0.2 A from the cell through
+//    the MT3608, which pulls it ~0.06 V below its no-load voltage (measured:
+//    4.19 V before Wi-Fi starts, 4.15 V after). The % table is for a cell
+//    with no load, so VBAT_LOAD_COMP is added back before the lookup -
+//    otherwise a full 4.20 V cell reads ~4.12 V and shows only 85-90 %.
 //  - The voltage is then averaged over about VBAT_SMOOTH_S seconds.
 //  - % comes from a LiPo discharge table (not a straight line), is rounded
 //    to VBAT_PCT_STEP and only goes down - unless it rises by VBAT_RISE_PCT
@@ -219,7 +226,7 @@ void updateBattery(bool force) {
     vbat += (sampleBattery() - vbat) * (BATT_INTERVAL_MS / 1000.0f) / VBAT_SMOOTH_S;
   }
 
-  int p = (int)(lipoPercent(vbat) / VBAT_PCT_STEP + 0.5f) * VBAT_PCT_STEP;
+  int p = (int)(lipoPercent(vbat + VBAT_LOAD_COMP) / VBAT_PCT_STEP + 0.5f) * VBAT_PCT_STEP;
   if (battPct < 0 || p < battPct || p >= battPct + VBAT_RISE_PCT) battPct = p;
 }
 
@@ -254,6 +261,10 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   .st{display:flex;gap:12px;font-size:13px;color:#9aa0a6;align-items:center;white-space:nowrap}
   .dot{width:10px;height:10px;border-radius:50%;background:#d93025;display:inline-block;margin-right:5px;vertical-align:-1px}
   .dot.ok{background:#1e8e3e}
+  .bat{display:inline-flex;align-items:center;gap:6px}
+  .bico{position:relative;width:26px;height:13px;border:2px solid #9aa0a6;border-radius:3px;box-sizing:border-box}
+  .bico::after{content:"";position:absolute;right:-5px;top:2px;width:3px;height:5px;border-radius:0 2px 2px 0;background:#9aa0a6}
+  .bfill{position:absolute;left:1px;top:1px;bottom:1px;width:0;border-radius:1px;background:#1e8e3e;transition:width .4s,background .4s}
 
   /* ---------- analog stick ---------- */
   .drive{grid-area:drive;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
@@ -310,7 +321,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <div class="app">
   <header>
     <h1>RC Tamiya CT 32 T</h1>
-    <div class="st"><span><span id="dot" class="dot"></span><span id="cs">offline</span></span><span id="bat">&#128267; --</span><button class="fs" id="fs" title="Full screen">&#x26F6;</button></div>
+    <div class="st"><span><span id="dot" class="dot"></span><span id="cs">offline</span></span><span class="bat"><span class="bico"><span class="bfill" id="bf"></span></span><span id="bat">--</span></span><button class="fs" id="fs" title="Full screen">&#x26F6;</button></div>
   </header>
 
   <section class="drive">
@@ -411,10 +422,16 @@ async function send(force){
   try{
     const j=await (await fetch(`/cmd?l=${l}&r=${r}`,{signal:ctl.signal,cache:'no-store'})).json();
     fails=0; online(true);
-    $('bat').textContent = (j.v>2.5) ? `\u{1F50B} ${j.p}% (${j.v.toFixed(2)}V)` : '\u{1F50B} n/a';
+    showBat(j.v,j.p);
   }catch(e){ if(++fails>2) online(false); }
   clearTimeout(to); busy=false;
   if(pending){ pending=false; send(true); }
+}
+function showBat(v,p){
+  const ok=v>2.5&&p>=0, f=$('bf');
+  $('bat').textContent = ok ? `${p}% (${v.toFixed(2)}V)` : 'n/a';
+  f.style.width = ok ? `calc((100% - 2px) * ${p/100})` : '0';
+  f.style.background = p>50 ? '#1e8e3e' : p>20 ? '#f29900' : '#d93025';
 }
 function online(ok){ $('dot').classList.toggle('ok',ok); $('cs').textContent=ok?'connected':'offline'; }
 setInterval(()=>{ const moving=sentL||sentR; if(Date.now()-lastSend>=(moving?120:1000)) send(false); },40);
@@ -493,13 +510,14 @@ void setup() {
   applyMotors();                       // everything off
   digitalWrite(PIN_STBY, HIGH);        // enable driver
 
-  updateBattery(true);                 // first reading (default ADC range covers ~0-3.1 V)
-
   WiFi.mode(WIFI_AP);
   WiFi.softAP(AP_SSID, AP_PASS, AP_CHANNEL);
   delay(100);
   WiFi.softAPConfig(AP_IP, AP_IP, AP_MASK);
   WiFi.setSleep(false);                // lowest latency
+
+  delay(300);                          // let the Wi-Fi load settle, then
+  updateBattery(true);                 // first reading (default ADC range covers ~0-3.1 V)
 
   Serial.print("AP \""); Serial.print(AP_SSID); Serial.print("\" at http://");
   Serial.println(WiFi.softAPIP());
@@ -536,6 +554,11 @@ void loop() {
   if (now - lastBattMs >= BATT_INTERVAL_MS) {
     lastBattMs = now;
     updateBattery(false);
+    static uint32_t lastLogMs = 0;
+    if (BATTERY_MONITOR && VBAT_LOG && now - lastLogMs >= 5000) {
+      lastLogMs = now;
+      Serial.printf("Battery %.3f V (now %.3f V) -> %d %%\n", vbat, sampleBattery(), battPct);
+    }
     clientConnected = WiFi.softAPgetStationNum() > 0;
   }
 

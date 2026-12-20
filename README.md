@@ -277,10 +277,13 @@ A LiPo's voltage drops 0.1–0.3 V while the motors pull current and comes back 
 1. **Measures only when the car is standing still.** The reading pauses while you drive and resumes once the motors have been stopped for 3 s (`VBAT_REST_MS`). While driving, the page keeps showing the last value.
 2. **Ignores noise spikes.** Each measurement takes 32 samples, drops the 8 highest and 8 lowest, and averages the rest.
 3. **Averages slowly.** The voltage is averaged over about 20 s (`VBAT_SMOOTH_S`).
-4. **Uses a real LiPo curve.** The voltage is turned into % with a LiPo discharge table instead of a straight line from 3.3 V to 4.2 V, so 50 % really means about half.
-5. **Shows steps of 5 % that only go down.** The % only goes back up if it rises by 10 % or more (`VBAT_RISE_PCT`), which happens when charging.
+4. **Allows for the ESP32's own load.** Even standing still, the ESP32 and Wi-Fi draw about 0.2 A from the cell through the MT3608, which pulls it about 0.06 V lower (measured: 4.19 V before Wi-Fi starts, 4.15 V after). The table below is for a cell with no load, so `VBAT_LOAD_COMP` (0.06 V) is added back before the lookup. Without it a full cell shows only 85–90 %.
+5. **Uses a real LiPo curve.** The voltage is turned into % with a LiPo discharge table instead of a straight line from 3.3 V to 4.2 V, so 50 % really means about half.
+6. **Shows steps of 5 % that only go down.** The % only goes back up if it rises by 10 % or more (`VBAT_RISE_PCT`), which happens when charging.
 
-Because of steps 1 and 3, the % updates slowly, a few seconds after you stop. That's expected. If the page's voltage differs from a multimeter at TP4056 `OUT+`, set `VBAT_CAL` to *multimeter ÷ page*, for example `4.02 / 3.96 = 1.015`.
+Because of steps 1 and 3, the % updates slowly, a few seconds after you stop. That's expected. If the page's voltage differs from a multimeter at TP4056 `OUT+`, set `VBAT_CAL` to *multimeter ÷ page*, for example `4.02 / 3.96 = 1.015`. The sketch also prints the reading on the Serial Monitor (115200 baud) every 5 s; set `VBAT_LOG = false` to turn that off. If a full battery still shows less than 100 %, raise `VBAT_LOAD_COMP` a little (for example 0.08).
+
+The page draws a battery icon whose fill matches the %: green above 50 %, orange down to 20 %, red below.
 
 ### Complete wiring overview
 
